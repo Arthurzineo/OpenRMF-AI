@@ -1,0 +1,22 @@
+# {{ .Title }}
+
+- Type: {{ .Type }}
+- Generated at: {{ .GeneratedAt }}
+
+## Pending Evidence
+
+- Total items: {{ text (get .Content "total") }}
+
+{{- range $row := list (get .Content "items") }}
+{{- $item := get $row "profile_item" }}
+
+### {{ text (get $item "code") }} - {{ text (get $item "title") }}
+
+- Function: {{ text (get $item "function") }}
+- Category: {{ text (get $item "category") }}
+- Owner: {{ text (get $item "owner_user_id") }}
+- Due date: {{ date (get $item "due_date") }}
+- Existing evidence count: {{ len (list (get $row "evidences")) }}
+{{- else }}
+No pending evidence items.
+{{- end }}

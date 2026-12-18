@@ -1,0 +1,9 @@
+dist
+coverage
+playwright-report
+test-results
+node_modules
+
+# Archived read-only wireframe deck (build artifact + EDITMODE-marked sources).
+# Not part of the live app; must not be reformatted. See CLAUDE.md.
+exports

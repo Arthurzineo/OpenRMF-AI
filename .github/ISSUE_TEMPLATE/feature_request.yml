@@ -1,0 +1,15 @@
+name: Workflow improvement
+description: Propose a change to a user journey
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Who is affected and what task is blocked?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Proposed steps, permissions and acceptance criteria
+    validations:
+      required: true

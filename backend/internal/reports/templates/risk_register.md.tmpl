@@ -1,0 +1,21 @@
+# {{ .Title }}
+
+- Type: {{ .Type }}
+- Generated at: {{ .GeneratedAt }}
+
+## Risk Register
+
+- Total risks: {{ text (get .Content "total") }}
+
+{{- $risks := get .Content "risks" }}
+{{- if $risks }}
+
+| Title | Category | Status | Severity | Residual Score |
+| --- | --- | --- | --- | --- |
+{{- range $risk := list $risks }}
+{{- $measurement := get $risk "latest_measurement" }}
+| {{ text (get $risk "title") }} | {{ text (get $risk "category") }} | {{ text (get $risk "status") }} | {{ text (get $risk "severity_label") }} | {{ text (get $measurement "residual_score") }} |
+{{- end }}
+{{- else }}
+No risks found.
+{{- end }}

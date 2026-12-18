@@ -1,0 +1,255 @@
+name: Build and unit quality
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Restore synthetic database and attachments
+        shell: pwsh
+        run: ./scripts/rehearse-recovery.ps1
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Build
+        working-directory: backend
+        run: go build ./...
+      - name: Vet
+        working-directory: backend
+        run: go vet ./...
+      - name: Unit tests
+        working-directory: backend
+        run: go test ./...
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Validate release metadata and docs
+        run: node scripts/check-release.mjs
+      - name: Typecheck
+        working-directory: frontend
+        run: npx tsc -b
+      - name: ESLint
+        working-directory: frontend
+        run: npx eslint .
+      - name: Prettier
+        working-directory: frontend
+        run: npx prettier --check .
+      - name: Unit and component tests
+        working-directory: frontend
+        run: npm test
+      - name: Production build
+        working-directory: frontend
+        run: npm run build
+      - name: Discover E2E specs
+        working-directory: frontend
+        run: npx playwright test --list
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: openrmf
+          POSTGRES_PASSWORD: openrmf
+          POSTGRES_DB: openrmf_ai
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U openrmf -d openrmf_ai"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://openrmf:openrmf@localhost:5433/openrmf_ai?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Apply migrations to ephemeral database
+        working-directory: backend
+        run: JWT_SECRET="$(openssl rand -hex 32)" go run ./cmd/migrate -path ./migrations up
+      - name: Verify latest migration down and up on empty ephemeral database
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          migrations=(migrations/*.up.sql)
+          if (( ${#migrations[@]} < 2 )) || [[ ! -f "${migrations[-1]}" ]]; then
+            echo "expected at least two numbered up migrations" >&2
+            exit 1
+          fi
+          latest_name="${migrations[-1]##*/}"
+          previous_name="${migrations[-2]##*/}"
+          latest="$((10#${latest_name%%_*}))"
+          previous="$((10#${previous_name%%_*}))"
+          version="$(go run ./cmd/migrate -path ./migrations version)"
+          if [[ "$version" != "version=$latest dirty=false" ]]; then
+            echo "expected clean migration $latest before rollback, got: $version" >&2
+            exit 1
+          fi
+          go run ./cmd/migrate -path ./migrations down
+          version="$(go run ./cmd/migrate -path ./migrations version)"
+          if [[ "$version" != "version=$previous dirty=false" ]]; then
+            echo "expected clean migration $previous after rollback, got: $version" >&2
+            exit 1
+          fi
+          go run ./cmd/migrate -path ./migrations up
+          version="$(go run ./cmd/migrate -path ./migrations version)"
+          if [[ "$version" != "version=$latest dirty=false" ]]; then
+            echo "expected clean migration $latest after reapply, got: $version" >&2
+            exit 1
+          fi
+      - name: PostgreSQL integration tests (serial packages)
+        working-directory: backend
+        run: go test -tags=integration -p 1 ./...
+
+  browser-e2e:
+    # Playwright 1.60 does not support Ubuntu 26.04, now selected by ubuntu-latest.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: openrmf
+          POSTGRES_PASSWORD: openrmf
+          POSTGRES_DB: openrmf_ai
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U openrmf -d openrmf_ai"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://openrmf:openrmf@localhost:5433/openrmf_ai?sslmode=disable
+      APP_ENV: development
+      APP_PORT: "8080"
+      BCRYPT_COST: "10"
+      TRUSTED_PROXIES: 127.0.0.1/32,::1/128
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked frontend dependencies and Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Migrate and start test API
+        working-directory: backend
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          go run ./cmd/migrate -path ./migrations up
+          nohup go run ./cmd/api > "$RUNNER_TEMP/openrmf-api.log" 2>&1 &
+          for i in $(seq 1 90); do
+            if curl --fail --silent http://localhost:8080/health > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          tail -n 80 "$RUNNER_TEMP/openrmf-api.log"
+          exit 1
+      - name: Execute Chromium golden journeys
+        working-directory: frontend
+        run: npx playwright test --workers=1
+      - name: Bootstrap isolated platform owner and test API
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          export PLATFORM_ADMIN_ENABLED=true
+          export PLATFORM_INVITE_KEY="$(openssl rand -base64 32 | tr -d '\n')"
+          export P050_REAL_E2E_EMAIL="p050-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}@example.test"
+          export P050_REAL_E2E_PASSWORD="$(openssl rand -hex 16)A1!"
+          echo "::add-mask::$P050_REAL_E2E_PASSWORD"
+          user_id="$(python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          payload = json.dumps({
+              'name': 'P050 CI Owner',
+              'email': os.environ['P050_REAL_E2E_EMAIL'],
+              'password': os.environ['P050_REAL_E2E_PASSWORD'],
+              'organization_name': 'P050 CI Bootstrap',
+          }).encode()
+          request = urllib.request.Request(
+              'http://localhost:8080/api/v1/auth/register',
+              data=payload,
+              headers={'Content-Type': 'application/json'},
+          )
+          with urllib.request.urlopen(request, timeout=15) as response:
+              assert response.status == 201
+              print(json.load(response)['data']['user_id'])
+          PY
+          )"
+          go run ./cmd/platform_bootstrap -user-id "$user_id" -ticket "CI-P050-${GITHUB_RUN_ID}" -confirm
+          umask 077
+          printf '%s\n%s\n' "$P050_REAL_E2E_EMAIL" "$P050_REAL_E2E_PASSWORD" > "$RUNNER_TEMP/p050-e2e-credentials"
+          APP_PORT=18080 nohup go run ./cmd/api > "$RUNNER_TEMP/openrmf-platform-api.log" 2>&1 &
+          for i in $(seq 1 90); do
+            if curl --fail --silent http://localhost:18080/health > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          tail -n 80 "$RUNNER_TEMP/openrmf-platform-api.log"
+          exit 1
+      - name: Execute real platform provisioning golden journey
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: http://localhost:18080/api/v1
+          P050_REAL_E2E_ISOLATED: "1"
+        run: |
+          set -euo pipefail
+          mapfile -t credentials < "$RUNNER_TEMP/p050-e2e-credentials"
+          export P050_REAL_E2E_EMAIL="${credentials[0]}"
+          export P050_REAL_E2E_PASSWORD="${credentials[1]}"
+          npx playwright test e2e/platform-admin-real.spec.ts --workers=1

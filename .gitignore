@@ -1,0 +1,40 @@
+node_modules/
+dist/
+build/
+*.env
+.env.*
+!.env.example
+!frontend/.env.development
+!frontend/.env.production
+*.pem
+*.pfx
+*.key
+*.dump
+*.pgdump
+*.har
+*.trace.zip
+uploads/
+bin/
+tmp/
+.idea/
+.vscode/
+!.vscode/extensions.json
+.DS_Store
+*.log
+coverage/
+.next/
+*.exe
+*.test
+*.out
+.claude/
+
+# Local Go caches (Codex sometimes creates these as workarounds when the
+# global cache under %LocalAppData% is unavailable). Never commit.
+.gocache/
+.codex-go-cache/
+.gomodcache/
+.gopath/
+
+# Local reference material / ad-hoc utilities (not part of the codebase)
+NIST.AI.100-1.pdf
+scripts/seed_nist_profile.py

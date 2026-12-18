@@ -1,0 +1,26 @@
+# {{ .Title }}
+
+- Type: {{ .Type }}
+- Generated at: {{ .GeneratedAt }}
+
+## Current vs Target
+
+- Total items: {{ text (get .Content "total_items") }}
+
+{{- $byFunction := get .Content "by_function" }}
+{{- range $function := list "govern" "map" "measure" "manage" }}
+
+### {{ $function }}
+
+{{- $items := get $byFunction $function }}
+{{- if $items }}
+
+| Code | Title | Current | Target | Category |
+| --- | --- | --- | --- | --- |
+{{- range $item := list $items }}
+| {{ text (get $item "code") }} | {{ text (get $item "title") }} | {{ text (get $item "current_level") }} | {{ text (get $item "target_level") }} | {{ text (get $item "category") }} |
+{{- end }}
+{{- else }}
+No items.
+{{- end }}
+{{- end }}

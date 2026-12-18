@@ -1,0 +1,73 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: openrmf
+      POSTGRES_PASSWORD: openrmf
+      POSTGRES_DB: openrmf_ai
+    ports:
+      # Host port 5433 to avoid colliding with a local Postgres service that
+      # many Windows/macOS dev machines already run on 5432. Container port
+      # is still 5432 inside the docker network.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openrmf -d openrmf_ai"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: openrmf-ai-backend:local
+    build:
+      context: ./backend
+    env_file: ./backend/.env.example
+    environment:
+      DATABASE_URL: postgres://openrmf:openrmf@postgres:5432/openrmf_ai?sslmode=disable
+      # Docker proxy network range; narrow this to the actual proxy CIDR in production.
+      TRUSTED_PROXIES: 172.16.0.0/12
+      # Override the .env.example ./uploads default: distroless nonroot cannot
+      # write at the container root, so uploads go to the writable /data volume.
+      UPLOAD_DIR: /data/uploads
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - backend_uploads:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  invitation_worker:
+    profiles: ["platform-mail"]
+    image: openrmf-ai-backend:local
+    build:
+      context: ./backend
+    entrypoint: ["/invitation_worker"]
+    env_file: ./backend/.env.example
+    environment:
+      DATABASE_URL: postgres://openrmf:openrmf@postgres:5432/openrmf_ai?sslmode=disable
+      PLATFORM_INVITE_KEY: ${PLATFORM_INVITE_KEY:-}
+      PLATFORM_PUBLIC_BASE_URL: ${PLATFORM_PUBLIC_BASE_URL:-}
+      PLATFORM_SMTP_HOST: ${PLATFORM_SMTP_HOST:-}
+      PLATFORM_SMTP_PORT: ${PLATFORM_SMTP_PORT:-}
+      PLATFORM_SMTP_USERNAME: ${PLATFORM_SMTP_USERNAME:-}
+      PLATFORM_SMTP_PASSWORD: ${PLATFORM_SMTP_PASSWORD:-}
+      PLATFORM_SMTP_FROM: ${PLATFORM_SMTP_FROM:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: openrmf-ai-frontend:local
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  backend_uploads:

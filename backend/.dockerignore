@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+*.env
+.gocache/
+.gomodcache/
+.gopath/
+tmp/
+*.test
+README.md
+.claude/

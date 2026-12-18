@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS idx_management_actions_org_risk_latest;

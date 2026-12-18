@@ -1,0 +1,12 @@
+node_modules/
+.npm-cache/
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+.env.local
+.env.*.local
+coverage/
+playwright-report/
+test-results/
+playwright/.cache/

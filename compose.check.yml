@@ -1,0 +1,16 @@
+# Disposable integration stack. Run with -p rmfcheck56 and both compose files.
+services:
+  postgres:
+    ports: !reset []
+  backend:
+    image: openrmf-ai-backend:rmfcheck56
+    ports: !override ["127.0.0.1:18080:8080"]
+  frontend:
+    image: openrmf-ai-frontend:rmfcheck56
+    ports: !override ["127.0.0.1:15173:80"]
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.248.192.0/28

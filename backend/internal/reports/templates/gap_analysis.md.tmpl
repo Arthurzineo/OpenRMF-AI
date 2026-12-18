@@ -1,0 +1,26 @@
+# {{ .Title }}
+
+- Type: {{ .Type }}
+- Generated at: {{ .GeneratedAt }}
+
+## Gap Analysis
+
+### Counts
+
+```json
+{{ dump (get .Content "counts") }}
+```
+
+### Gaps
+
+{{- $gaps := get .Content "gaps" }}
+{{- if $gaps }}
+
+| Code | Title | Current | Target | Gap |
+| --- | --- | --- | --- | --- |
+{{- range $gap := list $gaps }}
+| {{ text (get $gap "code") }} | {{ text (get $gap "title") }} | {{ text (get $gap "current_level") }} | {{ text (get $gap "target_level") }} | {{ text (get $gap "gap") }} |
+{{- end }}
+{{- else }}
+No gaps found.
+{{- end }}

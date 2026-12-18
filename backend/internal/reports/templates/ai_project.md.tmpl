@@ -1,0 +1,49 @@
+# {{ .Title }}
+
+- Type: {{ .Type }}
+- Generated at: {{ .GeneratedAt }}
+
+{{- $project := get .Content "project" }}
+{{- $assessment := get .Content "map_assessment" }}
+
+## Project
+
+- Name: {{ text (get $project "name") }}
+- Status: {{ text (get $project "status") }}
+- AI type: {{ text (get $project "ai_type") }}
+- Provider: {{ text (get $project "provider") }}
+- Purpose: {{ text (get $project "purpose") }}
+
+## MAP Assessment
+
+{{- if $assessment }}
+- Status: {{ text (get $assessment "status") }}
+- Purpose: {{ text (get $assessment "purpose") }}
+- Context of use: {{ text (get $assessment "context_of_use") }}
+- Personal data: {{ text (get $assessment "personal_data") }}
+- Sensitive data: {{ text (get $assessment "sensitive_data") }}
+{{- else }}
+No active MAP assessment.
+{{- end }}
+
+## Risks
+
+{{- $risks := get .Content "risks" }}
+{{- if $risks }}
+
+| Title | Status | Severity | Treatment |
+| --- | --- | --- | --- |
+{{- range $risk := list $risks }}
+| {{ text (get $risk "title") }} | {{ text (get $risk "status") }} | {{ text (get $risk "severity_label") }} | {{ text (get $risk "treatment_decision") }} |
+{{- end }}
+{{- else }}
+No risks found.
+{{- end }}
+
+## Evidence Groups
+
+{{- range $group := list (get .Content "evidences") }}
+- {{ text (get $group "related_entity_type") }} {{ text (get $group "related_entity_id") }}: {{ len (list (get $group "items")) }} item(s)
+{{- else }}
+No evidence groups found.
+{{- end }}

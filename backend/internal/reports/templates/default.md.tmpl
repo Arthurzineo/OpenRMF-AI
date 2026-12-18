@@ -1,0 +1,19 @@
+# {{ .Title }}
+
+- Type: {{ .Type }}
+- Generated at: {{ .GeneratedAt }}
+
+## Content
+
+{{- if .SortedContent }}
+{{- range .SortedContent }}
+### {{ .Key }}
+
+```json
+{{ dump .Value }}
+```
+
+{{- end }}
+{{- else }}
+No content was available.
+{{- end }}

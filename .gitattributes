@@ -1,0 +1,22 @@
+* text=auto
+*.go text eol=lf
+*.sql text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+
+
+# Keep internal planning material out of git archive (not a history scrub).
+.codex export-ignore
+.orca export-ignore
+phases export-ignore
+frontend/exports export-ignore
+AGENTS*.md export-ignore
+CLAUDE.md export-ignore
+GRAPHIFY.md export-ignore
+projeto.md export-ignore
+vulskill.md export-ignore
+docs/status.md export-ignore
+docs/*-audit.md export-ignore

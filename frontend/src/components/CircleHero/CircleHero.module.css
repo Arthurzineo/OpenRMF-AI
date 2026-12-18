@@ -1,0 +1,61 @@
+.root {
+  display: inline-block;
+  position: relative;
+}
+
+.svg {
+  display: block;
+}
+
+.segment,
+.govern {
+  cursor: pointer;
+  outline: none;
+}
+
+.segment:focus-visible path,
+.govern:focus-visible {
+  filter: brightness(1.1);
+}
+
+.tip {
+  background: var(--ink);
+  border-radius: 99px;
+  bottom: -30px;
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 500;
+  left: 50%;
+  padding: 4px 10px;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.dashboardDemo {
+  align-items: center;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+  margin-top: 14px;
+}
+
+.dashboardDemoCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dashboardDemoCopy p {
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .dashboardDemo {
+    grid-template-columns: 1fr;
+  }
+}

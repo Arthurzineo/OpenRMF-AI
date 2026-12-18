@@ -1,0 +1,37 @@
+:root {
+  --ink: #222;
+  --ink-2: #5a5a5a;
+  --ink-3: #656565;
+  --line: #d9d4cc;
+  --line-2: #e8e4dc;
+  --bg: #fbfaf7;
+  --panel: #ffffff;
+  --soft: #f4f1ea;
+  --accent: #2563eb;
+  --green: #13743a;
+  --gold: #985000;
+  --navy: #1e3a8a;
+  --danger: #dc2626;
+  --radius-sm: 4px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+  --radius-pill: 99px;
+  --space-1: 1px;
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-18: 18px;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-hand: 'Caveat', cursive;
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.02), 0 6px 18px rgba(20, 20, 30, 0.06);
+  --shadow-kanban-card: 0 4px 14px rgba(20, 20, 30, 0.08);
+}

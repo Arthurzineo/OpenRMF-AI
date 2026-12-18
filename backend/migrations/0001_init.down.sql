@@ -1,0 +1,1 @@
+-- pgcrypto left enabled on down; dropping the extension would cascade unrelated objects.

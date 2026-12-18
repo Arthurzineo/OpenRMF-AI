@@ -1,0 +1,31 @@
+# {{ .Title }}
+
+- Type: {{ .Type }}
+- Generated at: {{ .GeneratedAt }}
+
+## Risk Treatment Plan
+
+- Total risks: {{ text (get .Content "total") }}
+
+{{- range $risk := list (get .Content "risks") }}
+
+### {{ text (get $risk "title") }}
+
+- Status: {{ text (get $risk "status") }}
+- Severity: {{ text (get $risk "severity_label") }}
+- Decision: {{ text (get $risk "treatment_decision") }}
+
+{{- $actions := get $risk "management_actions" }}
+{{- if $actions }}
+
+| Action | Owner | Due date | Priority | Status |
+| --- | --- | --- | --- | --- |
+{{- range $action := list $actions }}
+| {{ text (get $action "title") }} | {{ text (get $action "owner_user_id") }} | {{ date (get $action "due_date") }} | {{ text (get $action "priority") }} | {{ text (get $action "status") }} |
+{{- end }}
+{{- else }}
+No management actions.
+{{- end }}
+{{- else }}
+No risks found.
+{{- end }}

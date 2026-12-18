@@ -1,0 +1,10 @@
+# {{ .Title }}
+
+- Type: {{ .Type }}
+- Generated at: {{ .GeneratedAt }}
+
+## Organizational Maturity
+
+```json
+{{ dump (get .Content "maturity") }}
+```
